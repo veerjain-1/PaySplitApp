@@ -1,15 +1,16 @@
-const admin = require('firebase-admin');
+const { getAuth } = require('firebase-admin/auth');
 
 // In a real production environment, you would load a service account key
+// const { initializeApp, cert } = require('firebase-admin/app');
 // const serviceAccount = require('./serviceAccountKey.json');
 
 /*
-admin.initializeApp({
-  credential: admin.credential.cert(serviceAccount)
+initializeApp({
+  credential: cert(serviceAccount)
 });
 */
 
-// Mock middleware for authentication
+// ID-token middleware with the existing no-token demo fallback.
 const verifyToken = async (req, res, next) => {
   const idToken = req.headers.authorization?.split('Bearer ')[1];
 
@@ -22,7 +23,7 @@ const verifyToken = async (req, res, next) => {
   }
 
   try {
-    const decodedToken = await admin.auth().verifyIdToken(idToken);
+    const decodedToken = await getAuth().verifyIdToken(idToken);
     req.user = decodedToken;
     next();
   } catch (error) {
