@@ -2,9 +2,11 @@ const { Buffer } = require('node:buffer');
 const crypto = require('crypto');
 const express = require('express');
 const request = require('supertest');
-const { initializeApp, cert, deleteApp } = require('firebase-admin/app');
-const { getAuth } = require('firebase-admin/auth');
-const { verifyToken } = require('../src/config/firebase');
+let initializeApp;
+let cert;
+let deleteApp;
+let getAuth;
+let verifyToken;
 
 const projectId = 'paysplit-auth-fixture';
 const keys = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
@@ -32,7 +34,14 @@ function token(changes = {}, key = keys.privateKey) {
   return `${input}.${crypto.sign('RSA-SHA256', Buffer.from(input), key).toString('base64url')}`;
 }
 
-beforeAll(() => {
+beforeAll(async () => {
+  // Bridge ESM into the SDK's CJS import for Node 22/Jest; use the real jose exports.
+  const jose = await import('jose');
+  jest.doMock('jose', () => jose);
+  ({ initializeApp, cert, deleteApp } = require('firebase-admin/app'));
+  ({ getAuth } = require('firebase-admin/auth'));
+  ({ verifyToken } = require('../src/config/firebase'));
+
   firebaseApp = initializeApp({
     projectId,
     credential: cert({
